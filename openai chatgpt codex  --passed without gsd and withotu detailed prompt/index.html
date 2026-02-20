@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Amazon PPC Bid Calculator</title>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    body {
+      font-family: Arial, sans-serif;
+      margin: 24px;
+      max-width: 860px;
+    }
+    h1 {
+      font-size: 22px;
+      margin-bottom: 8px;
+    }
+    .section {
+      border: 1px solid #ddd;
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+    label {
+      display: block;
+      margin: 8px 0 4px;
+      font-weight: 600;
+    }
+    input, select, button {
+      font-size: 14px;
+      padding: 8px;
+    }
+    input, select {
+      width: 100%;
+      max-width: 360px;
+      box-sizing: border-box;
+    }
+    button {
+      margin-top: 10px;
+      cursor: pointer;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+      text-align: left;
+    }
+    th {
+      background: #f6f6f6;
+    }
+    .note {
+      color: #555;
+      font-size: 13px;
+    }
+    .row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: end;
+    }
+    .row > div {
+      flex: 1 1 240px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Amazon PPC Placement Bid Calculator</h1>
+  <p class="note">Enter a base bid, then set placement percentage modifiers. Max bid is calculated as base bid × (1 + modifier%).</p>
+
+  <div class="section">
+    <div class="row">
+      <div>
+        <label for="baseBid">Base bid ($)</label>
+        <input id="baseBid" type="number" min="0" step="0.01" value="1.00" />
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2 style="font-size: 18px; margin-top: 0;">Set placement modifier</h2>
+    <div class="row">
+      <div>
+        <label for="placementSelect">Placement model</label>
+        <select id="placementSelect">
+          <option value="top">Top of Search</option>
+          <option value="rest">Rest of Search</option>
+          <option value="product">Product Pages</option>
+        </select>
+      </div>
+      <div>
+        <label for="placementPercent">Placement modifier (%)</label>
+        <input id="placementPercent" type="number" step="0.01" value="0" />
+      </div>
+      <div>
+        <button id="applyPercent" type="button">Apply modifier</button>
+      </div>
+    </div>
+    <p class="note">Use this to set the percentage for a specific placement. The table below updates immediately.</p>
+  </div>
+
+  <div class="section">
+    <h2 style="font-size: 18px; margin-top: 0;">Calculate modifier from target bid</h2>
+    <div class="row">
+      <div>
+        <label for="targetBid">Target max bid ($)</label>
+        <input id="targetBid" type="number" min="0" step="0.01" placeholder="e.g., 1.50" />
+      </div>
+      <div>
+        <button id="calcFromTarget" type="button">Calculate % for selected placement</button>
+      </div>
+    </div>
+    <p class="note">Provides the percentage needed to reach the target max bid for the selected placement.</p>
+  </div>
+
+  <div class="section">
+    <h2 style="font-size: 18px; margin-top: 0;">Maximum bids by placement</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Placement</th>
+          <th>Modifier (%)</th>
+          <th>Maximum bid ($)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Top of Search</td>
+          <td id="pctTop">0.00</td>
+          <td id="maxTop">0.00</td>
+        </tr>
+        <tr>
+          <td>Rest of Search</td>
+          <td id="pctRest">0.00</td>
+          <td id="maxRest">0.00</td>
+        </tr>
+        <tr>
+          <td>Product Pages</td>
+          <td id="pctProduct">0.00</td>
+          <td id="maxProduct">0.00</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const baseBidInput = document.getElementById("baseBid");
+    const placementSelect = document.getElementById("placementSelect");
+    const placementPercentInput = document.getElementById("placementPercent");
+    const applyPercentButton = document.getElementById("applyPercent");
+    const targetBidInput = document.getElementById("targetBid");
+    const calcFromTargetButton = document.getElementById("calcFromTarget");
+
+    const pctTop = document.getElementById("pctTop");
+    const pctRest = document.getElementById("pctRest");
+    const pctProduct = document.getElementById("pctProduct");
+    const maxTop = document.getElementById("maxTop");
+    const maxRest = document.getElementById("maxRest");
+    const maxProduct = document.getElementById("maxProduct");
+
+    const placementState = {
+      top: 0,
+      rest: 0,
+      product: 0
+    };
+
+    const formatMoney = (value) => value.toFixed(2);
+    const formatPercent = (value) => value.toFixed(2);
+
+    const getBaseBid = () => {
+      const value = Number(baseBidInput.value);
+      return Number.isFinite(value) && value >= 0 ? value : 0;
+    };
+
+    const updateTable = () => {
+      const baseBid = getBaseBid();
+
+      pctTop.textContent = formatPercent(placementState.top);
+      pctRest.textContent = formatPercent(placementState.rest);
+      pctProduct.textContent = formatPercent(placementState.product);
+
+      const calcMax = (pct) => baseBid * (1 + pct / 100);
+
+      maxTop.textContent = formatMoney(calcMax(placementState.top));
+      maxRest.textContent = formatMoney(calcMax(placementState.rest));
+      maxProduct.textContent = formatMoney(calcMax(placementState.product));
+    };
+
+    const applyPlacementPercent = () => {
+      const placementKey = placementSelect.value;
+      const pctValue = Number(placementPercentInput.value);
+      placementState[placementKey] = Number.isFinite(pctValue) ? pctValue : 0;
+      updateTable();
+    };
+
+    const calculatePercentFromTarget = () => {
+      const baseBid = getBaseBid();
+      const targetBid = Number(targetBidInput.value);
+      if (!Number.isFinite(targetBid) || baseBid <= 0) {
+        return;
+      }
+      const pct = ((targetBid / baseBid) - 1) * 100;
+      placementPercentInput.value = pct.toFixed(2);
+      applyPlacementPercent();
+    };
+
+    applyPercentButton.addEventListener("click", applyPlacementPercent);
+    calcFromTargetButton.addEventListener("click", calculatePercentFromTarget);
+    baseBidInput.addEventListener("input", updateTable);
+
+    updateTable();
+  </script>
+</body>
+</html>

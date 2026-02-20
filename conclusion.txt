@@ -1,0 +1,11 @@
+claude code is best , it has built in logic to write code
+grok code 4.1fast built successfully with claude code but failed with opencode
+gsd creates extra layer that makes it better coding , so not only model is important but also how the software handling and instructing the model is important
+
+minimax and kimi code were not working 100% with opencode but with gsd enabled it created the code successfully
+
+so
+
+1- Claude code  + gsd works best 
+2- claude code -- alone is also good
+3- open code alone is useless , but with gsd and free models it can write code.
